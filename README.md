@@ -1,58 +1,80 @@
-[README.md](https://github.com/user-attachments/files/35706565/README.md)
 # Market Analysis and Stock Segmentation Using RFM
 
-6BUIS017W CRM & CM with Business Intelligence – Individual Coursework (CWK1)
+**Module:** 6BUIS017W CRM & CM with Business Intelligence – Individual Coursework CWK1 (CRM Case Study)
+**Student:** Michelle Lindon |IIT ID: 20231084 | UoW ID: w2052140 
 
-Business intelligence analysis of S&P 500 shares using weekly return, weekly beta and adapted Recency, Frequency and Monetary (RFM) measures of trading activity, clustered with Ward agglomerative clustering and K-means.
+This repository contains the Google Colab notebook, data snapshot and outputs for my CWK1 analysis. It segments 486 S&P 500 shares in two separate ways:
+
+- **Risk and return:** mean weekly return and weekly beta against the S&P 500 (^GSPC).
+- **Trading activity:** an adapted RFM model (Recency, Frequency, Monetary) built around unusually high-volume trading days.
+
+Both views are clustered with Ward agglomerative clustering and K-means, compared, stress-tested by removing Monetary, and linked to a proposed BI data mart.
+
+> The clusters describe how shares behaved in 2021–2024. They are not forecasts, trading signals or evidence of diversification.
+
+---
 
 ## Repository contents
 
-| Path | Contents |
+| File | Description |
 | --- | --- |
-| `6BUIS017W_CW1_Michelle_SP500_RFM.ipynb` | Google Colab notebook covering Tasks 1, 2 and 3 |
-| `data/raw/` | Raw data snapshots: constituent list (original and cleaned), daily market data, benchmark data |
-| `outputs/tables/` | Feature table, validation logs, cluster assignments and all result tables |
-| `outputs/figures/` | All figures used in the report |
-| `sp500_segmentation_mart.zip` | SQLite data mart (unzip to `outputs/data_mart/sp500_segmentation_mart.db`) |
+| `6BUIS017W_CW1_Michelle_SP500_RFM.ipynb` | Complete notebook (Tasks 1–3), saved with all outputs |
+| `cwk1_data_and_outputs.zip` | Raw data snapshot plus every output table and figure from the final run; also used by the notebook as its cached fallback |
+| `requirements.txt` | Exact package versions used in the final run |
+| `README.md` | This file |
+
+## Key outputs (inside `cwk1_data_and_outputs.zip`)
+
+| Requirement | File |
+| --- | --- |
+| Feature table (one row per included share) | `outputs/tables/feature_table.csv` |
+| Cluster assignments for the four baseline solutions | `outputs/tables/cluster_assignments_baseline.csv` |
+| Share selection, validation and exclusions | `outputs/tables/inclusion_exclusion_log.csv`, `validation_summary.csv` |
+| Worked RFM example (AAPL) | `outputs/tables/worked_example_rfm.csv` |
+| Cluster-count evidence (k = 2–8) | `outputs/tables/task2_ward_k_evaluation.csv`, `task2_kmeans_k_evaluation.csv` |
+| Cluster profiles (original units) | `outputs/tables/task2_profile_*.csv` |
+| RFM correlation table | `outputs/tables/task2_rfm_correlation_pearson.csv` |
+| Monetary-removal sensitivity (ARI, traded value) | `outputs/tables/task2_monetary_removal_summary.csv`, `task2_traded_value_profiles.csv` |
+| Data mart design (Task 3.1) | `outputs/tables/task3_data_mart_schema.csv` |
+| Figures (dendrograms, elbow/silhouette, cluster plots, heatmaps) | `outputs/figures/` (11 PNG files) |
+| Run settings, observation date and package versions | `outputs/run_metadata.json` |
+| Raw data snapshot | `data/raw/` (constituent list, daily prices, benchmark, `snapshot_metadata.json`) |
+
+---
 
 ## Study design
 
-| Item | Value |
+| Item | Setting |
 | --- | --- |
-| Share universe | S&P 500 constituents from Wikipedia, retrieved 1 December 2026 (UTC) |
-| Data source | yfinance 0.2.66 (`auto_adjust=False`, `actions=True`) |
-| Benchmark | ^GSPC |
-| Study period | 1 January 2021 to 1 January 2025 (end date exclusive) |
-| Shares retained | 486 of 503 (exclusion log: `outputs/tables/inclusion_exclusion_log.csv`) |
-| Weekly returns | Friday-ending weeks, 207 aligned weeks; incomplete final week dropped |
-| Observation date | 31 December 2024 |
-| RFM window | Latest 60 trading sessions (7 October – 31 December 2024) |
-| High-volume rule | Volume > 2 × mean of the preceding 20 sessions (day tested excluded) |
-| Clustering | Ward (Euclidean) and K-means (k-means++, n_init = 50, seed = 42), k = 3 for both matrices |
+| Constituents | Current S&P 500 list from Wikipedia (503 symbols), retrieved 2026-12-01 22:21 UTC |
+| Prices and volume | Yahoo Finance via `yfinance` 0.2.66, `auto_adjust=False`, `actions=True` (Adj Close, Close, Volume, dividends, splits) |
+| Benchmark | ^GSPC (S&P 500 index) |
+| Study period | 2021-01-01 to 2025-01-01 (end date exclusive); 1,005 trading days |
+| Shares retained | 486 (17 excluded by the Task 1.2 validation rules; see `inclusion_exclusion_log.csv`) |
+| Missing prices filled | None |
+| Weekly returns | Friday-ending weeks, Adj Close; 207 aligned weeks per share; incomplete week ending 2025-01-03 dropped |
+| Observation date | 2024-12-31 |
+| RFM | High-volume day = volume > 2 × mean of the previous 20 sessions (excluding the day itself); R in calendar days; F and M over the last 60 sessions; M = Σ Close × Volume (USD) |
+| Clustering | Ward (Euclidean) and K-means (k-means++, `n_init=50`, `random_state=42`) on two separately standardised matrices: risk-return, and R, F, log1p(M). k = 3 selected for all four solutions |
 
-### Exclusions (17)
+---
 
-- No price data downloaded: FDXF, HONA, Q, SNDK, VYLR
-- Unequal history (listed after the study start): APP, CEG, COIN, EXE, GEHC, GEV, HOOD, RDDT, SOLV, VLTO
-- Negative or zero volume: FERG, SW
+## How to run
 
-Because a current constituent list is applied to historical data, the sample is subject to survivorship bias.
+1. Open `6BUIS017W_CW1_Michelle_SP500_RFM.ipynb` in Google Colab.
+2. Select **Runtime → Run all**.
+3. The notebook first tries a live download, then prints the data source and retrieval time it used.
+4. All tables and figures are written to `outputs/`. The final cell zips `data/` and `outputs/` and downloads them together with `requirements.txt`.
 
-## Software
+## Cached-data fallback
 
-| Package | Version |
-| --- | --- |
-| Python | 3.13.18 |
-| pandas | 2.2.3 |
-| numpy | 2.4.6 |
-| scipy | 1.16.3 |
-| scikit-learn | 1.6.1 |
-| yfinance | 0.2.66 |
+If the live download from Wikipedia or Yahoo Finance fails or comes back incomplete, the notebook automatically reloads the saved snapshot. It looks for a local `data/raw/` folder first, then for `cwk1_data_and_outputs.zip` in this repository. The snapshot passes exactly the same validation checks as live data, and `snapshot_metadata.json` keeps the original retrieval time and settings, so the run always reports where its data came from.
 
-## How to reproduce
+To test the fallback, set `FORCE_CACHE = True` in the Settings cell, run all, then set it back to `False`.
 
-1. Open the notebook in Google Colab and run the **Import libraries**, **Settings** and **Folders** cells.
-2. To reproduce exactly, use the saved snapshots in `data/raw/` and `outputs/tables/`. Re-running Task 1.1 downloads fresh data, which may differ slightly from these snapshots.
-3. Run the notebook from top to bottom. Tasks 2 and 3 read their inputs from `outputs/tables/`, so they can also be run on their own after the three setup cells.
+## Reproducibility
 
-Note: the clusters are descriptive summaries of 2021–2024 behaviour and are not investment recommendations or forecasts.
+- Settings, seeds, windows, the observation date and package versions are saved in `outputs/run_metadata.json` (calculation version v1.0).
+- Yahoo Finance revises adjusted prices and Wikipedia's constituent list changes over time, so a later live run may differ slightly. Use the cached snapshot to reproduce the exact figures in the report.
+- Every validation step raises an error rather than silently continuing, so a run that completes has passed all checks.
+
